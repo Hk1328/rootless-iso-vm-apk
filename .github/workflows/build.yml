@@ -14,21 +14,20 @@ jobs:
           gradle-version: '8.2'
       - name: Fetch ARM64 QEMU Static & UEFI BIOS
         run: |
-          mkdir -p tmp_pkg
-          cd tmp_pkg
-          wget -q http://ubuntu.com || apt-get download qemu-system-arm:arm64 || true
           sudo dpkg --add-architecture arm64
-          sudo apt-get update
+          echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports noble main universe" | sudo tee /etc/apt/sources.list.d/arm64.list
+          sudo sed -i 's/deb h/deb [arch=amd64] h/g' /etc/apt/sources.list
+          sudo apt-get update || true
+          mkdir -p tmp_pkg && cd tmp_pkg
           apt-get download qemu-system-arm:arm64 qemu-efi-aarch64 libslirp0:arm64 libusb-1.0-0:arm64 libpixman-1-0:arm64 libglib2.0-0:arm64 zlib1g:arm64
           for f in *.deb; do dpkg-deb -x "$f" extracted/; done
           cp extracted/usr/bin/qemu-system-aarch64 ../app/src/main/jniLibs/arm64-v8a/libqemu.so
           cp extracted/usr/share/qemu-efi-aarch64/QEMU_EFI.fd ../app/src/main/jniLibs/arm64-v8a/libuefi.so
           find extracted/ -name "*.so*" -exec cp -n {} ../app/src/main/jniLibs/arm64-v8a/ \;
-          cd ..
-          rm -rf tmp_pkg
+          cd .. && rm -rf tmp_pkg
       - name: Fetch noVNC Web Display
         run: |
-          git clone --depth 1 https://github.com app/src/main/assets/novnc
+          git clone --depth 1 https://github.com/noVNC/noVNC.git app/src/main/assets/novnc
           rm -rf app/src/main/assets/novnc/.git
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
