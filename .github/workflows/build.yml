@@ -12,23 +12,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
-      - name: Fetch Native ARM64 QEMU & Libs from Mirror
-        run: |
-          mkdir -p tmp_pkg && cd tmp_pkg
-          MIRROR="https://mirrors.kcubeterm.com/termux/termux-main"
-          curl -fSL "$MIRROR/dists/stable/main/binary-aarch64/Packages" -o Packages
-          for PKG in qemu-system-aarch64-headless edk2-aarch64 glib pixman libslirp libusb libiconv gettext pcre2 libandroid-support zlib; do
-            FILE_PATH=$(awk -v p="$PKG" '$0 == "Package: " P {found=1} found && /^Filename:/ {print $2; exit}' Packages)
-            if [ -n "$FILE_PATH" ]; then
-              echo "Downloading $PKG..."
-              curl -fSL "$MIRROR/$FILE_PATH" -o "${PKG}.deb"
-              dpkg-deb -x "${PKG}.deb" extracted/
-            fi
-          done
-          cp extracted/data/data/com.termux/files/usr/bin/qemu-system-aarch64 ../app/src/main/jniLibs/arm64-v8a/libqemu.so
-          cp extracted/data/data/com.termux/files/usr/share/qemu/edk2-aarch64-code.fd ../app/src/main/jniLibs/arm64-v8a/libuefi.so
-          find extracted/data/data/com.termux/files/usr/lib -maxdepth 1 -name "*.so*" -exec cp -L {} ../app/src/main/jniLibs/arm64-v8a/ \;
-          cd .. && rm -rf tmp_pkg
       - name: Fetch noVNC Web Display
         run: |
           git clone --depth 1 https://github.com/noVNC/noVNC.git app/src/main/assets/novnc
