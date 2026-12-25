@@ -15,10 +15,10 @@ jobs:
       - name: Fetch Native ARM64 QEMU & Libs from Mirror
         run: |
           mkdir -p tmp_pkg && cd tmp_pkg
-          MIRROR="https://mwt.me"
+          MIRROR="https://mirrors.kcubeterm.com/termux/termux-main"
           curl -fSL "$MIRROR/dists/stable/main/binary-aarch64/Packages" -o Packages
           for PKG in qemu-system-aarch64-headless edk2-aarch64 glib pixman libslirp libusb libiconv gettext pcre2 libandroid-support zlib; do
-            FILE_PATH=$(awk -v p="$PKG" '$0 == "Package: " p {found=1} found && /^Filename:/ {print $2; exit}' Packages)
+            FILE_PATH=$(awk -v p="$PKG" '$0 == "Package: " P {found=1} found && /^Filename:/ {print $2; exit}' Packages)
             if [ -n "$FILE_PATH" ]; then
               echo "Downloading $PKG..."
               curl -fSL "$MIRROR/$FILE_PATH" -o "${PKG}.deb"
@@ -31,7 +31,7 @@ jobs:
           cd .. && rm -rf tmp_pkg
       - name: Fetch noVNC Web Display
         run: |
-          git clone --depth 1 https://github.com app/src/main/assets/novnc
+          git clone --depth 1 https://github.com/noVNC/noVNC.git app/src/main/assets/novnc
           rm -rf app/src/main/assets/novnc/.git
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
