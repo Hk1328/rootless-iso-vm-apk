@@ -12,22 +12,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
-      - name: Fetch ARM64 QEMU Static & UEFI BIOS
+      - name: Fetch Native ARM64 QEMU & UEFI for Android
         run: |
-          sudo dpkg --add-architecture arm64
-          echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports noble main universe" | sudo tee /etc/apt/sources.list.d/arm64.list
-          sudo sed -i 's/deb h/deb [arch=amd64] h/g' /etc/apt/sources.list
-          sudo apt-get update || true
           mkdir -p tmp_pkg && cd tmp_pkg
-          apt-get download qemu-system-arm:arm64 qemu-efi-aarch64 libslirp0:arm64 libusb-1.0-0:arm64 libpixman-1-0:arm64 libglib2.0-0:arm64 zlib1g:arm64
-          for f in *.deb; do dpkg-deb -x "$f" extracted/; done
-          cp extracted/usr/bin/qemu-system-aarch64 ../app/src/main/jniLibs/arm64-v8a/libqemu.so
-          cp extracted/usr/share/qemu-efi-aarch64/QEMU_EFI.fd ../app/src/main/jniLibs/arm64-v8a/libuefi.so
-          find extracted/ -name "*.so*" -exec cp -n {} ../app/src/main/jniLibs/arm64-v8a/ \;
+          BASE_URL="https://termux.dev"
+          curl -sL "$BASE_URL/dists/stable/main/binary-aarch64/Packages" -o Packages
+          QEMU_PATH=$(awk '/^Package: qemu-system-aarch64-headless$/,/^Filename:/ {if ($1=="Filename:") {print $2; exit}}' Packages)
+          EDK2_PATH=$(awk '/^Package: edk2-aarch64$/,/^Filename:/ {if ($1=="Filename:") {print $2; exit}}' Packages)
+          curl -sL "$BASE_URL/$QEMU_PATH" -o qemu.deb
+          curl -sL "$BASE_URL/$EDK2_PATH" -o edk2.deb
+          dpkg-deb -x qemu.deb extracted/
+          dpkg-deb -x edk2.deb extracted/
+          cp extracted/data/data/com.termux/files/usr/bin/qemu-system-aarch64 ../app/src/main/jniLibs/arm64-v8a/libqemu.so
+          cp extracted/data/data/com.termux/files/usr/share/qemu/edk2-aarch64-code.fd ../app/src/main/jniLibs/arm64-v8a/libuefi.so
           cd .. && rm -rf tmp_pkg
       - name: Fetch noVNC Web Display
         run: |
-          git clone --depth 1 https://github.com/noVNC/noVNC.git app/src/main/assets/novnc
+          git clone --depth 1 https://github.com app/src/main/assets/novnc
           rm -rf app/src/main/assets/novnc/.git
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
