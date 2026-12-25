@@ -12,10 +12,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
-      - name: Fetch Native ARM64 QEMU & UEFI for Android
+      - name: Fetch Native ARM64 QEMU & UEFI on Android
         run: |
           mkdir -p tmp_pkg && cd tmp_pkg
-          BASE_URL="https://termux.dev"
+          BASE_URL="https://packages.termux.dev/apt/termux-main"
           curl -sL "$BASE_URL/dists/stable/main/binary-aarch64/Packages" -o Packages
           QEMU_PATH=$(awk '/^Package: qemu-system-aarch64-headless$/,/^Filename:/ {if ($1=="Filename:") {print $2; exit}}' Packages)
           EDK2_PATH=$(awk '/^Package: edk2-aarch64$/,/^Filename:/ {if ($1=="Filename:") {print $2; exit}}' Packages)
@@ -28,7 +28,7 @@ jobs:
           cd .. && rm -rf tmp_pkg
       - name: Fetch noVNC Web Display
         run: |
-          git clone --depth 1 https://github.com app/src/main/assets/novnc
+          git clone --depth 1 https://github.com/noVNC/noVNC.git app/src/main/assets/novnc
           rm -rf app/src/main/assets/novnc/.git
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
